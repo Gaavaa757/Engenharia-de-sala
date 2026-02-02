@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EducAdvent - Sistema Limpo</title>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        /* --- DESIGN SYSTEM MODERNO --- */
+        :root {
+            --primary: #003366;
+            --primary-dark: #002244;
+            --accent: #fbc02d;
+            --bg-body: #f4f6f9;
+            --surface: #ffffff;
+            --border-color: #e0e6ed;
+            --text-main: #2c3e50;
+            --text-secondary: #546e7a;
+            --success: #10b981;
+            --danger: #ef4444;
+            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --radius: 12px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        
+        body { 
+            background: var(--bg-body); 
+            min-height: 100vh; 
+            display: flex; 
+            color: var(--text-main); 
+            font-size: 14px; 
+            overflow-y: auto;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* --- SIDEBAR --- */
+        aside { 
+            width: 280px; 
+            background: linear-gradient(180deg, var(--primary) 0%, var(--primary-dark) 100%); 
+            color: white; 
+            display: flex; 
+            flex-direction: column; 
+            padding: 25px; 
+            z-index: 100; 
+            box-shadow: 4px 0 24px rgba(0,0,0,0.1);
+            position: fixed; height: 100vh; top: 0; left: 0;
+        }
+        
+        .brand { 
+            font-size: 22px; font-weight: 800; margin-bottom: 30px; 
+            display: flex; align-items: center; gap: 12px; 
+            border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 20px; 
+            letter-spacing: -0.5px;
+        }
+        .brand i { color: var(--accent); }
+        
+        .calibration-banner { display: none; }
+
+        .sidebar-footer { margin-top: auto; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.1); display: flex; flex-direction: column; gap: 10px; }
+        
+        .btn-action { 
+            width: 100%; padding: 12px; border: none; border-radius: 8px; 
+            font-weight: 600; cursor: pointer; font-size: 13px; 
+            display: flex; align-items: center; justify-content: center; gap: 10px; 
+            transition: all 0.2s ease;
+        }
+        .btn-pdf { background: var(--surface); color: var(--primary); box-shadow: var(--shadow-sm); }
+        .btn-pdf:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+        
+        .btn-ghost { background: rgba(255,255,255,0.1); color: white; border: 1px solid transparent; }
+        .btn-ghost:hover { background: rgba(255,255,255,0.2); border-color: rgba(255,255,255,0.3); }
+        
+        .btn-danger { background: transparent; color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.3); }
+        .btn-danger:hover { background: rgba(239, 68, 68, 0.1); color: #fff; border-color: #ef4444; }
+
+        /* --- MAIN CONTENT --- */
+        main { 
+            flex: 1; padding: 30px; display: flex; flex-direction: column; gap: 25px; 
+            margin-left: 280px; width: calc(100% - 280px); 
+        }
+        
+        /* HEADER */
+        .header { 
+            display: flex; justify-content: space-between; align-items: center; 
+            background: var(--surface); padding: 15px 30px; border-radius: var(--radius); 
+            box-shadow: var(--shadow-sm); border: 1px solid var(--border-color);
+        }
+        .title h2 { margin: 0; font-size: 20px; color: var(--primary); font-weight: 700; letter-spacing: -0.5px; }
+        .title span { font-size: 12px; color: var(--text-secondary); font-weight: 500; }
+        
+        #escolaNome { 
+            padding: 10px 15px; border: 2px solid var(--border-color); border-radius: 8px; 
+            width: 350px; font-weight: 600; color: var(--primary); outline: none; 
+            text-transform: uppercase; transition: 0.2s;
+        }
+        #escolaNome:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(0, 51, 102, 0.1); }
+
+        /* GRID LAYOUT */
+        .workspace { display: grid; grid-template-columns: 400px 1fr; gap: 25px; align-items: start; }
+        
+        /* PANELS */
+        .panel { 
+            background: var(--surface); border-radius: var(--radius); 
+            border: 1px solid var(--border-color); display: flex; flex-direction: column; 
+            box-shadow: var(--shadow-sm); overflow: hidden; height: auto;
+        }
+        .panel-header { 
+            padding: 15px 20px; background: #fff; border-bottom: 1px solid var(--border-color); 
+            font-weight: 700; color: var(--text-main); font-size: 13px; 
+            text-transform: uppercase; letter-spacing: 0.5px; display: flex; align-items: center; justify-content: space-between;
+        }
+        .panel-scroll { padding: 20px; display: flex; flex-direction: column; gap: 15px; }
+
+        /* ACCORDION (FORM) */
+        .acc-item { border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; background: #fff; transition: 0.2s; }
+        .acc-item:hover { border-color: #cbd5e1; }
+        .acc-header { 
+            padding: 12px 15px; background: #f8fafc; cursor: pointer; 
+            font-weight: 600; color: var(--text-main); font-size: 13px; 
+            display: flex; justify-content: space-between; align-items: center;
+            border-left: 3px solid transparent; transition: 0.2s;
+        }
+        .acc-header.active { background: #eff6ff; border-left-color: var(--primary); color: var(--primary); }
+        .acc-body { display: none; padding: 15px; background: white; border-top: 1px solid var(--border-color); }
+        .acc-body.open { display: block; animation: slideDown 0.2s ease-out; }
+
+        @keyframes slideDown { from { opacity:0; transform:translateY(-5px); } to { opacity:1; transform:translateY(0); } }
+
+        /* INPUTS */
+        .row { display: flex; gap: 15px; margin-bottom: 15px; align-items: flex-end; }
+        .col { flex: 1; }
+        label { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px; text-transform: uppercase; }
+        input[type="number"], input[type="text"], select { 
+            width: 100%; padding: 10px; border: 1px solid var(--border-color); 
+            border-radius: 6px; font-size: 14px; outline: none; background: #fff; color: var(--text-main); transition: 0.2s;
+        }
+        input:focus, select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(0, 51, 102, 0.1); }
+
+        /* SLIDERS MODERNOS */
+        input[type=range] { -webkit-appearance: none; width: 100%; background: transparent; cursor: pointer; margin: 10px 0; }
+        input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 6px; background: #e2e8f0; border-radius: 4px; }
+        input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; height: 18px; width: 18px; border-radius: 50%; background: var(--primary); margin-top: -6px; box-shadow: 0 2px 4px rgba(0,0,0,0.2); transition: 0.2s; }
+        input[type=range]:focus::-webkit-slider-thumb { transform: scale(1.1); box-shadow: 0 0 0 4px rgba(0, 51, 102, 0.2); }
+
+        /* BOTÕES INTERNOS */
+        .btn-add { 
+            background: #f1f5f9; color: var(--primary); border: 1px dashed var(--primary); 
+            padding: 10px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600; 
+            width: 100%; display: flex; justify-content: center; align-items: center; gap: 8px; transition: 0.2s;
+        }
+        .btn-add:hover { background: #e2e8f0; }
+
+        .btn-save { 
+            width: 100%; padding: 14px; background: linear-gradient(135deg, #10b981 0%, #059669 100%); 
+            color: white; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; 
+            margin-top: 10px; font-size: 14px; box-shadow: 0 4px 10px rgba(16, 185, 129, 0.3); transition: 0.2s;
+        }
+        .btn-save:hover { transform: translateY(-2px); box-shadow: 0 6px 15px rgba(16, 185, 129, 0.4); }
+
+        .obs-item { background: #f8fafc; padding: 12px; border-radius: 8px; margin-bottom: 10px; border: 1px solid var(--border-color); position: relative; }
+        .obs-top { display: flex; justify-content: space-between; font-weight: 700; font-size: 12px; margin-bottom: 8px; color: var(--primary); }
+
+        /* VISUALIZAÇÃO */
+        .stats-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-bottom: 20px; }
+        .stat { background: #fff; border: 1px solid var(--border-color); padding: 15px; border-radius: 8px; text-align: center; box-shadow: var(--shadow-sm); }
+        .stat span { display: block; font-size: 11px; color: var(--text-secondary); margin-bottom: 5px; text-transform: uppercase; font-weight: 600; }
+        .stat strong { display: block; font-size: 24px; color: var(--primary); line-height: 1; }
+
+        #canvasContainer { 
+            position: relative; background: #fff; border: 1px solid var(--border-color); 
+            border-radius: 8px; display: flex; justify-content: center; align-items: center; 
+            height: 450px; width: 100%; margin-bottom: 15px; overflow: hidden; 
+            background-image: radial-gradient(#e2e8f0 1px, transparent 1px); background-size: 20px 20px;
+        }
+        
+        /* TABLE */
+        .table-container { width: 100%; border-top: 1px solid var(--border-color); overflow: visible; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th { text-align: left; padding: 15px; background: #f8fafc; border-bottom: 2px solid var(--border-color); font-weight: 600; color: var(--text-secondary); text-transform: uppercase; font-size: 11px; }
+        td { padding: 15px; border-bottom: 1px solid var(--border-color); color: var(--text-main); }
+        tr:hover td { background: #f8fafc; }
+        
+        .badge { padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; color: white; display: inline-block; }
+        .st-ok { background: var(--success); } 
+        .st-warn { background: var(--accent); color: #333; } 
+        .st-err { background: var(--danger); }
+
+        /* MODAL */
+        .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); backdrop-filter: blur(4px); z-index: 2000; align-items: center; justify-content: center; }
+        .modal-box { background: white; padding: 30px; border-radius: 16px; width: 340px; text-align: center; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1); }
+        .btn-choice { 
+            width: 100%; padding: 15px; margin-bottom: 12px; border-radius: 8px; 
+            border: 2px solid var(--border-color); background: #fff; cursor: pointer; 
+            font-weight: 600; color: var(--text-main); font-size: 14px; transition: 0.2s;
+        }
+        .btn-choice:hover { border-color: var(--primary); background: #eff6ff; color: var(--primary); }
+    </style>
+</head>
+<body>
+
+<div id="pdfSelector" class="modal">
+    <div class="modal-box">
+        <h3 style="color:var(--primary); margin-bottom:20px; font-size:18px">Exportar Relatório</h3>
+        <button class="btn-choice" onclick="renderFinalPDF(true)">
+            <i class="fas fa-image" style="margin-right:8px"></i> Visual (Com Desenho)
+        </button>
+        <button class="btn-choice" onclick="renderFinalPDF(false)">
+            <i class="fas fa-table" style="margin-right:8px"></i> Técnico (Apenas Dados)
+        </button>
+        <button class="btn-action btn-danger" style="margin-top:15px; border:none; background:transparent; color:#64748b" onclick="document.getElementById('pdfSelector').style.display='none'">Cancelar</button>
+    </div>
+</div>
+
+<aside>
+    <div class="brand">
+        <i class="fas fa-graduation-cap"></i> <span>EDUCADVENT</span>
+    </div>
+    
+    <div style="flex:1;"></div>
+
+    <div class="sidebar-footer">
+        <button class="btn-action btn-pdf" onclick="openPdfSelector()"><i class="fas fa-file-pdf"></i> Exportar PDF</button>
+        <button class="btn-action btn-ghost" onclick="exportarBackup()"><i class="fas fa-save"></i> Backup</button>
+        <button class="btn-action btn-ghost" onclick="document.getElementById('imp').click()"><i class="fas fa-upload"></i> Restaurar</button>
+        <input type="file" id="imp" style="display:none" onchange="importarBackup(event)">
+        <button class="btn-action btn-danger" onclick="limparTudo()"><i class="fas fa-trash-alt"></i> Limpar Tudo</button>
+    </div>
+</aside>
+
+<main>
+    <div class="header">
+        <div class="title">
+            <h2>Engenharia de Salas</h2>
+            <span style="font-size:12px; color:var(--text-secondary)">Planejamento e Otimização de Espaços Escolares</span>
+        </div>
+        <input type="text" id="escolaNome" placeholder="DIGITE O NOME DA ESCOLA" oninput="this.value=this.value.toUpperCase(); localStorage.setItem('gava_escola', this.value)">
+    </div>
+
+    <div class="workspace">
+        <div class="panel">
+            <div class="panel-header">
+                <span><i class="fas fa-sliders-h" style="margin-right:8px; color:var(--primary)"></i> Parâmetros</span>
+            </div>
+            <div class="panel-scroll">
+                <div class="acc-group">
+                    
+                    <div class="acc-item">
+                        <div class="acc-header active" onclick="toggleAcc('sec1', this)">1. Dimensões da Sala <span><i class="fas fa-chevron-down"></i></span></div>
+                        <div id="sec1" class="acc-body open">
+                            <div class="row">
+                                <div class="col"><label>Identificação</label><input type="text" id="salaNome" placeholder="Ex: Sala 101" style="text-transform:uppercase" oninput="update()"></div>
+                                <div class="col"><label>Pavimento</label><input type="text" id="pavimento" placeholder="Ex: Térreo" style="text-transform:uppercase" oninput="update()"></div>
+                            </div>
+                            <div class="row">
+                                <div class="col"><label>Largura (m)</label><input type="number" id="largA" placeholder="0.00" step="0.01" oninput="update()"></div>
+                                <div class="col"><label>Comprimento (m)</label><input type="number" id="compA" placeholder="0.00" step="0.01" oninput="update()"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="acc-item">
+                        <div class="acc-header" onclick="toggleAcc('sec2', this)">2. Obstáculos (Pilares) <span><i class="fas fa-chevron-down"></i></span></div>
+                        <div id="sec2" class="acc-body">
+                            <div id="listaObstaculos"></div>
+                            <button class="btn-add" onclick="addObstaculo()"><i class="fas fa-plus"></i> Adicionar Pilar/Dente</button>
+                        </div>
+                    </div>
+
+                    <div class="acc-item">
+                        <div class="acc-header" onclick="toggleAcc('sec3', this)">3. Mobiliário Fixo <span><i class="fas fa-chevron-down"></i></span></div>
+                        <div id="sec3" class="acc-body">
+                            <div class="row">
+                                <div class="col"><label>Mesa Prof.</label><select id="temM" onchange="update()"><option value="1.37">Sim (Padrão)</option><option value="0">Não</option></select></div>
+                                <div class="col"><label>Posição</label><select id="ladoM" onchange="update()"><option value="left">Esquerda</option><option value="right">Direita</option></select></div>
+                            </div>
+                            <hr style="border:0; border-top:1px dashed #eee; margin:15px 0;">
+                            <label style="color:var(--primary); font-weight:700; font-size:12px; margin-bottom:10px">Armários / Estantes</label>
+                            <div class="row">
+                                <div class="col"><label>Qtd. Módulos</label><input type="number" id="armQ" value="0" oninput="update()"></div>
+                                <div class="col"><label>Largura (m)</label><input type="number" id="armL" value="0.80" step="0.01" oninput="update()"></div>
+                                <div class="col"><label>Profund. (m)</label><input type="number" id="armP" value="0.50" step="0.01" oninput="update()"></div>
+                            </div>
+                            <div class="row"><div class="col"><label>Orientação</label><select id="armRot" onchange="update()"><option value="hor">Horizontal (—)</option><option value="vert">Vertical ( | )</option></select></div></div>
+                            <label>Posicionar Armário</label>
+                            <div class="row">
+                                <input type="range" id="armX" min="0" max="100" value="0" oninput="updateSliderPos('arm')" style="flex:1">
+                                <span id="dispArmX" style="width:45px; font-size:11px; text-align:right; font-family:monospace; color:var(--text-secondary)">0.00</span>
+                            </div>
+                            <div class="row">
+                                <input type="range" id="armY" min="0" max="100" value="0" oninput="updateSliderPos('arm')" style="flex:1">
+                                <span id="dispArmY" style="width:45px; font-size:11px; text-align:right; font-family:monospace; color:var(--text-secondary)">0.00</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="acc-item">
+                        <div class="acc-header" onclick="toggleAcc('sec4', this)">4. Meta de Ocupação <span><i class="fas fa-chevron-down"></i></span></div>
+                        <div id="sec4" class="acc-body">
+                            <label>Alunos Matriculados</label>
+                            <input type="number" id="matr" placeholder="0" style="font-size:24px; font-weight:bold; color:var(--primary); padding:15px" oninput="update()">
+                        </div>
+                    </div>
+
+                </div>
+                <button class="btn-save" onclick="salvar()"><i class="fas fa-save"></i> GRAVAR DADOS DA SALA</button>
+            </div>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:20px;">
+            <div class="panel" style="flex:0 0 auto;">
+                <div class="panel-header">
+                    <span><i class="fas fa-ruler-combined" style="margin-right:8px; color:var(--primary)"></i> Simulação em Planta Baixa</span>
+                </div>
+                <div class="panel-scroll">
+                    <div class="stats-bar">
+                        <div class="stat"><span>Capacidade Real</span><strong id="statCap">0</strong></div>
+                        <div class="stat"><span>Vagas Disp.</span><strong style="color:var(--success)" id="statVag">0</strong></div>
+                        <div class="stat"><span>Excesso</span><strong style="color:var(--danger)" id="statExc">0</strong></div>
+                    </div>
+                    <div id="canvasContainer">
+                        <canvas id="canvas"></canvas>
+                    </div>
+                    <div style="text-align:center; font-size:12px; color:var(--text-secondary); background:#f8fafc; padding:8px; border-radius:6px; border:1px solid var(--border-color)">
+                        <i class="fas fa-chart-area"></i> Área Bruta: <b id="lblBruta">0</b> m² &nbsp;|&nbsp; <i class="fas fa-vector-square"></i> Área Livre: <b id="lblLiq">0</b> m²
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel" style="flex:1; height: auto;">
+                <div class="panel-header">
+                    <span><i class="fas fa-list" style="margin-right:8px; color:var(--primary)"></i> Inventário de Salas</span>
+                </div>
+                <div class="table-container">
+                    <table id="tabela">
+                        <thead>
+                            <tr>
+                                <th style="width:40px"><input type="checkbox" onchange="toggleAll(this)"></th>
+                                <th>Sala</th>
+                                <th>Pavimento</th>
+                                <th>Área Livre</th>
+                                <th>Capacidade</th>
+                                <th>Situação</th>
+                                <th style="text-align:right">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="lista"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<script>
+    // --- LÓGICA E CÁLCULOS (MANTIDOS ORIGINAIS E CALIBRADOS) ---
+    let db = JSON.parse(localStorage.getItem('adv_sys_final_v30')) || [];
+    let obstaculosTemp = []; 
+    let editId = -1;
+    let realCapacity = 0;
+    let currentArmX = 0, currentArmY = 0;
+
+    window.onload = () => {
+        document.getElementById('escolaNome').value = localStorage.getItem('gava_escola') || "";
+        render(); update();
+    };
+
+    function toggleAcc(id, header) {
+        document.querySelectorAll('.acc-body').forEach(el => el.classList.remove('open'));
+        document.querySelectorAll('.acc-header').forEach(el => el.classList.remove('active'));
+        document.getElementById(id).classList.add('open');
+        header.classList.add('active');
+    }
+
+    function openPdfSelector() { document.getElementById('pdfSelector').style.display = 'flex'; }
+
+    function addObstaculo() {
+        obstaculosTemp.push({ w: 0.5, h: 0.5, x: 0, y: 0 }); 
+        renderObstaculosUI(); update();
+    }
+
+    function removeObstaculo(idx) {
+        obstaculosTemp.splice(idx, 1);
+        renderObstaculosUI(); update();
+    }
+
+    function renderObstaculosUI() {
+        const container = document.getElementById('listaObstaculos');
+        container.innerHTML = "";
+        const lA = parseFloat(document.getElementById('largA').value) || 10;
+        const cA = parseFloat(document.getElementById('compA').value) || 10;
+
+        obstaculosTemp.forEach((obs, idx) => {
+            let pctX = (obs.x / lA) * 100;
+            let pctY = (obs.y / cA) * 100;
+            const div = document.createElement('div');
+            div.className = 'obs-item';
+            div.innerHTML = `
+                <div class="obs-top"><span>Pilar #${idx+1}</span><i class="fas fa-times" style="color:var(--danger); cursor:pointer" onclick="removeObstaculo(${idx})"></i></div>
+                <div class="row" style="margin-bottom:5px"><div class="col"><input type="number" placeholder="Larg" value="${obs.w}" step="0.1" onchange="updObsDim(${idx},'w',this.value)"></div><div class="col"><input type="number" placeholder="Comp" value="${obs.h}" step="0.1" onchange="updObsDim(${idx},'h',this.value)"></div></div>
+                <label>Posição X / Y</label>
+                <div class="row" style="margin-bottom:0px"><input type="range" min="0" max="100" value="${pctX}" oninput="updObsSlide(${idx},'x',this.value)" style="flex:1"></div>
+                <div class="row"><input type="range" min="0" max="100" value="${pctY}" oninput="updObsSlide(${idx},'y',this.value)" style="flex:1"></div>
+            `;
+            container.appendChild(div);
+        });
+    }
+
+    function updObsDim(idx, key, val) { obstaculosTemp[idx][key] = parseFloat(val) || 0; update(); }
+    function updObsSlide(idx, axis, valPct) {
+        const dim = axis === 'x' ? parseFloat(document.getElementById('largA').value) : parseFloat(document.getElementById('compA').value);
+        obstaculosTemp[idx][axis] = (valPct / 100) * dim;
+        update(); 
+    }
+
+    function updateSliderPos(type) {
+        const lA = parseFloat(document.getElementById('largA').value) || 1;
+        const cA = parseFloat(document.getElementById('compA').value) || 1;
+        const sx = document.getElementById(type+'X').value;
+        const sy = document.getElementById(type+'Y').value;
+        currentArmX = (sx/100)*lA; currentArmY = (sy/100)*cA;
+        document.getElementById('disp'+type.charAt(0).toUpperCase()+type.slice(1)+'X').innerText = currentArmX.toFixed(2);
+        document.getElementById('disp'+type.charAt(0).toUpperCase()+type.slice(1)+'Y').innerText = currentArmY.toFixed(2);
+        update();
+    }
+
+    function calculate() {
+        const val = (id) => parseFloat(document.getElementById(id).value) || 0;
+        let lA = val('largA'), cA = val('compA');
+        let mesa = val('temM'), armQ = val('armQ'), armL = val('armL'), armP = val('armP');
+        let armRot = document.getElementById('armRot').value;
+        let armX = currentArmX; let armY = currentArmY;
+
+        let areaTotal = lA * cA;
+        let areaObs = 0;
+        obstaculosTemp.forEach(o => areaObs += (o.w * o.h));
+        let areaArm = armQ * (armL * armP);
+        let areaUtil = Math.max(0, areaTotal - areaObs - mesa - areaArm);
+        
+        return { lA, cA, mesa, armQ, armL, armP, armX, armY, armRot, areaTotal, areaObs, areaUtil, mat: parseInt(document.getElementById('matr').value)||0, ladoM: document.getElementById('ladoM').value };
+    }
+
+    function update() {
+        const d = calculate();
+        document.getElementById('lblBruta').innerText = d.areaTotal.toFixed(2);
+        document.getElementById('lblLiq').innerText = d.areaUtil.toFixed(2);
+        if(d.lA > 0 && d.cA > 0) draw(d);
+        else {
+            realCapacity = 0; updateStats(d.mat);
+            const cvs = document.getElementById('canvas'); cvs.width=0; cvs.height=0;
+        }
+    }
+
+    function updateStats(mat) {
+        document.getElementById('statCap').innerText = realCapacity;
+        let saldo = realCapacity - mat;
+        document.getElementById('statVag').innerText = saldo > 0 ? saldo : 0;
+        document.getElementById('statExc').innerText = saldo < 0 ? Math.abs(saldo) : 0;
+    }
+
+    function draw(d) {
+        const cvs = document.getElementById('canvas'); const ctx = cvs.getContext('2d');
+        cvs.width = 600; cvs.height = 450;
+        const w = cvs.width, h = cvs.height;
+        ctx.fillStyle = "#ffffff"; ctx.fillRect(0,0,w,h); // Fundo Branco Limpo
+        
+        const sc = Math.min((w-40)/d.lA, (h-40)/d.cA);
+        const ox = (w - d.lA*sc)/2, oy = (h - d.cA*sc)/2;
+
+        // Paredes com visual mais arquitetônico
+        ctx.strokeStyle = "#334155"; ctx.lineWidth = 6; ctx.strokeRect(ox, oy, d.lA*sc, d.cA*sc);
+        ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1; ctx.strokeRect(ox+3, oy+3, d.lA*sc-6, d.cA*sc-6);
+
+        let colisoes = [];
+
+        // Obstáculos
+        obstaculosTemp.forEach(o => {
+            let rx = ox + o.x*sc; let ry = oy + o.y*sc;
+            let rw = o.w*sc; let rh = o.h*sc;
+            ctx.fillStyle = "#cbd5e1"; ctx.fillRect(rx, ry, rw, rh);
+            ctx.strokeRect(rx, ry, rw, rh);
+            // Hachura
+            ctx.beginPath(); ctx.strokeStyle = "rgba(0,0,0,0.1)"; ctx.lineWidth = 1;
+            for(let i=0; i<rw+rh; i+=5) { ctx.moveTo(rx + i, ry); ctx.lineTo(rx, ry + i); }
+            ctx.stroke();
+            colisoes.push({x: o.x, y: o.y, w: o.w, h: o.h});
+        });
+
+        let teacherZoneY = 0;
+        if(d.mesa > 0) {
+            let mw=1.6, mh=0.85; 
+            let mx = d.ladoM==='left' ? 0.2 : d.lA-mw-0.2;
+            let my = 0.2; 
+
+            // Cadeira
+            ctx.fillStyle = "#475569";
+            ctx.beginPath(); ctx.arc(ox+(mx+mw/2)*sc, oy+(my+0.3)*sc, 0.25*sc, 0, Math.PI*2); ctx.fill();
+
+            // Mesa (Madeira)
+            let tableY = my + 0.6; 
+            ctx.fillStyle = "#a16207"; ctx.fillRect(ox+mx*sc, oy+tableY*sc, mw*sc, mh*sc); // Cor madeira mais bonita
+            ctx.strokeStyle = "#713f12"; ctx.lineWidth = 1; ctx.strokeRect(ox+mx*sc, oy+tableY*sc, mw*sc, mh*sc);
+
+            // ZONA DO PROFESSOR (0.20m)
+            teacherZoneY = tableY + mh + 0.2; 
+            colisoes.push({x: mx-0.2, y: 0, w: mw+0.4, h: teacherZoneY}); 
+        }
+
+        if(d.armQ > 0) {
+            let totalLen = d.armQ * d.armL; 
+            let aw, ah;
+            if (d.armRot === 'hor') { aw = totalLen; ah = d.armP; } else { aw = d.armP; ah = totalLen; }
+            let ax = ox + d.armX*sc; let ay = oy + d.armY*sc;
+
+            ctx.fillStyle = "#64748b"; ctx.fillRect(ax, ay, aw*sc, ah*sc);
+            ctx.strokeRect(ax, ay, aw*sc, ah*sc);
+            
+            // Detalhe das portas
+            ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 1; ctx.beginPath();
+            if(d.armRot === 'hor') {
+                let nd = d.armQ; for(let i=1;i<=nd;i++){ let dx=ax+(aw/nd)*i*sc; ctx.moveTo(dx,ay); ctx.lineTo(dx,ay+ah*sc); }
+            } else {
+                let nd = d.armQ; for(let i=1;i<=nd;i++){ let dy=ay+(ah/nd)*i*sc; ctx.moveTo(ax,dy); ctx.lineTo(ax+aw*sc,dy); }
+            }
+            ctx.stroke();
+            colisoes.push({x: d.armX-0.1, y: d.armY-0.1, w: aw+0.2, h: ah+0.6}); 
+        }
+
+        // GRID CALIBRADO (5x6 = 30)
+        // Cores Modernas
+        ctx.fillStyle = "#f59e0b"; // Amber 500
+        ctx.strokeStyle = "#b45309"; // Amber 700
+        ctx.lineWidth = 1;
+        
+        const gridX = 1.10; const gridY = 0.88; const margin = 0.15; 
+        let startY = (d.mesa > 0) ? Math.max(margin, teacherZoneY) : margin;
+
+        const cols = Math.floor((d.lA - margin*2) / gridX);
+        const rows = Math.floor((d.cA - startY - margin) / gridY);
+        
+        let count = 0;
+        for(let r=0; r<rows; r++) {
+            for(let c=0; c<cols; c++) {
+                let px = margin + c*gridX + gridX/2;
+                let py = startY + r*gridY + gridY/2; 
+                let offX = (d.lA - (cols*gridX))/2 - margin;
+                px += offX;
+
+                let hit = false;
+                for(let o of colisoes) {
+                    if(px > o.x-0.2 && px < o.x+o.w+0.2 && py > o.y-0.2 && py < o.y+o.h+0.2) hit = true;
+                }
+
+                if(!hit) {
+                    ctx.beginPath(); ctx.arc(ox+px*sc, oy+py*sc, 5, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+                    count++;
+                }
+            }
+        }
+        realCapacity = count;
+        updateStats(d.mat);
+    }
+
+    function salvar() {
+        const d = calculate();
+        const nome = document.getElementById('salaNome').value.toUpperCase();
+        if(!nome) return alert("Digite o nome");
+        
+        const obj = {
+            id: Date.now(),
+            nome, 
+            pav: document.getElementById('pavimento').value.toUpperCase(),
+            params: { ...d, obstaculos: [...obstaculosTemp] },
+            cap: realCapacity,
+            img: document.getElementById('canvas').toDataURL(),
+            saldo: realCapacity - d.mat,
+            selected: true 
+        };
+
+        if(editId > -1) { db[editId] = obj; editId = -1; } else db.push(obj);
+        localStorage.setItem('adv_sys_final_v30', JSON.stringify(db));
+        render(); resetForm();
+    }
+
+    function resetForm() {
+        document.getElementById('salaNome').value = "";
+        document.getElementById('matriculas').value = "";
+        obstaculosTemp = [];
+        currentArmX = 0; currentArmY = 0; 
+        document.getElementById('armX').value = 0; document.getElementById('armY').value = 0;
+        renderObstaculosUI(); update();
+    }
+
+    function render() {
+        const tb = document.getElementById('lista'); tb.innerHTML = "";
+        db.forEach((s, idx) => {
+            let st = s.saldo<0 ? "EXCESSO" : (s.saldo===0 ? "LOTADA" : "VAGAS");
+            let bg = s.saldo<0 ? "st-err" : (s.saldo===0 ? "st-warn" : "st-ok");
+            tb.innerHTML += `<tr>
+                <td><input type="checkbox" ${s.selected ? 'checked' : ''} onchange="toggleSelect(${idx})"></td>
+                <td><b>${s.nome}</b></td>
+                <td>${s.pav}</td>
+                <td>${s.params.areaUtil.toFixed(2)}</td>
+                <td>${s.cap}</td>
+                <td><span class="badge ${bg}">${st}</span></td>
+                <td style="text-align:right">
+                    <button style="cursor:pointer; border:none; background:none; color:var(--text-secondary); margin-right:10px" onclick="edit(${idx})"><i class="fas fa-edit"></i></button>
+                    <button style="cursor:pointer; border:none; background:none; color:var(--danger)" onclick="del(${idx})"><i class="fas fa-trash"></i></button>
+                </td></tr>`;
+        });
+    }
+
+    function toggleSelect(idx) { db[idx].selected = !db[idx].selected; localStorage.setItem('adv_sys_final_v30', JSON.stringify(db)); }
+    function toggleAll(el) { db.forEach(s => s.selected = el.checked); localStorage.setItem('adv_sys_final_v30', JSON.stringify(db)); render(); }
+
+    function edit(i) {
+        editId = i; let s = db[i];
+        document.getElementById('salaNome').value = s.nome;
+        document.getElementById('pavimento').value = s.pav;
+        
+        let p = s.params;
+        document.getElementById('largA').value = p.lA; document.getElementById('compA').value = p.cA;
+        
+        obstaculosTemp = p.obstaculos ? JSON.parse(JSON.stringify(p.obstaculos)) : [];
+        renderObstaculosUI();
+
+        document.getElementById('temM').value = p.mesa; document.getElementById('ladoM').value = p.ladoM || 'left';
+        document.getElementById('armQ').value = p.armQ; document.getElementById('armL').value = p.armL;
+        document.getElementById('armP').value = p.armP;
+        document.getElementById('armRot').value = p.armRot || 'hor';
+        
+        currentArmX = p.armX || 0; currentArmY = p.armY || 0;
+        let pctX = (p.armX/p.lA)*100 || 0; let pctY = (p.armY/p.cA)*100 || 0;
+        document.getElementById('armX').value = pctX; document.getElementById('dispArmX').innerText = p.armX.toFixed(2);
+        document.getElementById('armY').value = pctY; document.getElementById('dispArmY').innerText = p.armY.toFixed(2);
+
+        document.getElementById('matr').value = p.mat;
+        update();
+    }
+
+    function del(i) { if(confirm('Apagar?')) { db.splice(i,1); localStorage.setItem('adv_sys_final_v30', JSON.stringify(db)); render(); } }
+    function limparTudo() { if(confirm('Resetar tudo?')) { db=[]; localStorage.setItem('adv_sys_final_v30', JSON.stringify(db)); render(); } }
+
+    function renderFinalPDF(withImage) {
+        document.getElementById('pdfSelector').style.display='none';
+        const { jsPDF } = window.jspdf; const doc = new jsPDF('l', 'mm', 'a4');
+        const escola = document.getElementById('escolaNome').value || "INSTITUIÇÃO";
+
+        if(withImage) {
+            let x=15, y=30, c=0;
+            const selected = db.filter(s => s.selected);
+            if(selected.length===0) return alert("Selecione salas na tabela.");
+
+            selected.forEach(s => {
+                if(c>0 && c%2===0) { x=15; y+=85; }
+                if(c>0 && c%4===0) { doc.addPage(); doc.setFillColor(0,51,102); doc.rect(0,0,297,20,'F'); y=30; x=15; }
+                
+                if(c===0 || c%4===0) {
+                    doc.setFillColor(0,51,102); doc.rect(0,0,297,20,'F');
+                    doc.setTextColor(255); doc.setFontSize(14); doc.text("RELATÓRIO TÉCNICO", 10, 13);
+                }
+
+                doc.setDrawColor(200); doc.setFillColor(255); doc.roundedRect(x, y, 130, 75, 2, 2, 'FD');
+                doc.setFillColor(245,247,250); doc.roundedRect(x, y, 130, 10, 2, 2, 'F');
+                doc.setTextColor(0,51,102); doc.setFontSize(10); doc.setFont("helvetica","bold");
+                doc.text(s.nome, x+5, y+7);
+                doc.setFontSize(8); doc.setTextColor(100); doc.text(s.pav, x+125, y+7, {align:'right'});
+
+                try { 
+                    let imgProps = doc.getImageProperties(s.img);
+                    let imgW = 80; let imgH = (imgProps.height * imgW) / imgProps.width;
+                    doc.addImage(s.img, 'PNG', x+5, y+12, imgW, imgH); 
+                } catch(e){}
+
+                let dx = x+90;
+                doc.setTextColor(50);
+                doc.text(`Área Útil: ${s.params.areaUtil.toFixed(2)}`, dx, y+20);
+                doc.text(`Capacidade: ${s.cap}`, dx, y+30);
+                doc.text(`Matriculados: ${s.params.mat}`, dx, y+40);
+                
+                let cor = s.saldo<0 ? [198,40,40] : s.saldo===0 ? [251,192,45] : [46,125,50];
+                doc.setFillColor(cor[0],cor[1],cor[2]); doc.rect(dx, y+50, 35, 6, 'F');
+                doc.setTextColor(255); doc.text(s.saldo<0?'EXCESSO':'VAGAS', dx+17, y+54, {align:'center'});
+
+                x+=135; c++;
+            });
+        } else {
+            const doc2 = new jsPDF();
+            doc2.setFillColor(0, 51, 102); doc2.rect(0,0,210,25,'F');
+            doc2.setTextColor(255); doc2.setFontSize(22); doc2.text("RELATÓRIO DE ENSALAMENTO", 10, 17);
+            
+            const headers = [['Sala', 'Dimensões', 'Área Total', 'Capacidade', 'Matriculados', 'Saldo', 'Sugestão Layout']];
+            const selected = db.filter(s => s.selected);
+            if(selected.length===0) return alert("Selecione salas.");
+
+            const data = selected.map(s => {
+                const cols = Math.floor((s.params.lA - 0.15*2) / 1.10);
+                const rows = Math.floor(s.cap / (cols||1));
+                return [s.nome, `${s.params.lA}x${s.params.cA}`, s.params.areaTotal.toFixed(2), s.cap, s.params.mat, s.saldo, `${rows} Filas x ${cols} Cadeiras`];
+            });
+
+            doc2.autoTable({
+                head: headers, body: data, startY: 35,
+                theme: 'grid',
+                headStyles: { fillColor: [0, 51, 102], halign:'center' },
+                bodyStyles: { halign:'center' }
+            });
+            window.open(doc2.output('bloburl'), '_blank');
+            return;
+        }
+        window.open(doc.output('bloburl'), '_blank');
+    }
+    
+    function exportarBackup() { const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify({escola:document.getElementById('escolaNome').value, dados:db})],{type:'application/json'})); a.download='backup_salas.json'; a.click(); }
+    function importarBackup(e) { const r=new FileReader(); r.onload=ev=>{ const d=JSON.parse(ev.target.result); document.getElementById('escolaNome').value=d.escola||""; db=d.dados||[]; localStorage.setItem('adv_sys_final_v30', JSON.stringify(db)); render(); }; r.readAsText(e.target.files[0]); }
+</script>
+</body>
+</html>
